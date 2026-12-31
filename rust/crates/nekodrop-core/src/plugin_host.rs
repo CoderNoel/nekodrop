@@ -220,6 +220,17 @@ impl PluginBridgeEngine {
         }
     }
 
+    pub fn has_ui(&self) -> bool {
+        self.manifest.api >= 3
+            && (self.allows(permissions::UI_BAR) || self.allows(permissions::UI_MENU))
+    }
+
+    pub fn notify_locale(&self, locale: &str) {
+        if self.has_ui() {
+            self.post_command(&json!({"do": "locale", "locale": locale}));
+        }
+    }
+
     pub fn notify_service_state(&self, raw_state: &Value) {
         if self.manifest.api < 3 || !self.allows(permissions::SERVICE_STATE) {
             return;
@@ -484,6 +495,28 @@ mod tests {
         }"#;
         let manifest = PluginManifest::parse(json, false).unwrap();
         PluginBridgeEngine::new(manifest, PathBuf::from("."))
+    }
+
+    #[test]
+    fn locale_updates_only_reach_v3_ui_plugins() {
+        let mut engine = test_engine();
+        let worker = Arc::new(MemWorker::new());
+        engine.attach_worker(worker.clone(), "", 0);
+        engine.notify_locale("fr");
+        engine.manifest.permissions.push(permissions::UI_BAR.into());
+        engine.notify_locale("en");
+        engine.set_permission_denied(permissions::UI_BAR, true);
+        engine.notify_locale("zh");
+        engine.manifest.permissions.push(permissions::UI_MENU.into());
+        engine.notify_locale("zh-Hant");
+        engine.manifest.api = 2;
+        engine.notify_locale("ja");
+        let messages: Vec<Value> = worker.lines().iter()
+            .map(|line| serde_json::from_str(line).unwrap()).collect();
+        assert_eq!(messages, vec![
+            json!({"do":"locale","locale":"en"}),
+            json!({"do":"locale","locale":"zh-Hant"}),
+        ]);
     }
 
     #[test]

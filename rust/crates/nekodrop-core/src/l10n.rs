@@ -152,8 +152,12 @@ impl L {
         *active_code_lock().read().unwrap()
     }
 
+    pub fn resolve(choice: &str) -> &'static str {
+        Self::detect(choice, &system_ui_locale())
+    }
+
     pub fn use_lang(choice: &str) -> &'static str {
-        let resolved = Self::detect(choice, &system_ui_locale());
+        let resolved = Self::resolve(choice);
         *active_code_lock().write().unwrap() = resolved;
         resolved
     }
