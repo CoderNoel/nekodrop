@@ -743,7 +743,7 @@ impl Render for Login {
         };
         let mut d = div()
             .size_full()
-            .bg(material::background(w, cx))
+            .bg(material::dialog_background(w, cx))
             .font_family(ui_face())
             .relative()
             .child(at(0., 0., 378., 39.).window_control_area(WindowControlArea::Drag))
